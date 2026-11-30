@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+set -eu
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+if [ ! -f "$SCRIPT_DIR/out/vmtranslator/main/Main.class" ]; then
+    mkdir -p "$SCRIPT_DIR/out"
+    javac -encoding UTF-8 -d "$SCRIPT_DIR/out" \
+        "$SCRIPT_DIR/src/main/java/vmtranslator/parser/"*.java \
+        "$SCRIPT_DIR/src/main/java/vmtranslator/codewriter/"*.java \
+        "$SCRIPT_DIR/src/main/java/vmtranslator/main/"*.java
+fi
+exec java -cp "$SCRIPT_DIR/out" vmtranslator.main.Main "$@"
