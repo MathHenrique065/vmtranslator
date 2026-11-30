@@ -36,6 +36,61 @@ public class CodeWriter implements Closeable {
     }
 
     /**
+     * Traduz um comando aritmético ou lógico para Assembly Hack.
+     */
+    public void writeArithmetic(String command) throws IOException {
+        writeComment(command);
+        switch (command) {
+            case "add" -> writeBinaryOp("M=D+M");
+            case "sub" -> writeBinaryOp("M=M-D");
+            case "and" -> writeBinaryOp("M=D&M");
+            case "or" -> writeBinaryOp("M=D|M");
+            case "neg" -> writeUnaryOp("M=-M");
+            case "not" -> writeUnaryOp("M=!M");
+            case "eq" -> writeComparison("JEQ");
+            case "gt" -> writeComparison("JGT");
+            case "lt" -> writeComparison("JLT");
+            default -> throw new IllegalArgumentException("Comando aritmético desconhecido: " + command);
+        }
+    }
+
+    private void writeBinaryOp(String operation) throws IOException {
+        popToD();
+        emit("@SP");
+        emit("A=M-1");
+        emit(operation);
+    }
+
+    private void writeUnaryOp(String operation) throws IOException {
+        emit("@SP");
+        emit("A=M-1");
+        emit(operation);
+    }
+
+    private void writeComparison(String jumpCondition) throws IOException {
+        int id = nextLabelId();
+        String trueLabel = "CMP_TRUE_" + id;
+        String endLabel = "CMP_END_" + id;
+
+        popToD();
+        emit("@SP");
+        emit("A=M-1");
+        emit("D=M-D");
+        emit("@" + trueLabel);
+        emit("D;" + jumpCondition);
+        emit("@SP");
+        emit("A=M-1");
+        emit("M=0");
+        emit("@" + endLabel);
+        emit("0;JMP");
+        emit("(" + trueLabel + ")");
+        emit("@SP");
+        emit("A=M-1");
+        emit("M=-1");
+        emit("(" + endLabel + ")");
+    }
+
+    /**
      * Traduz um comando de push ou pop para Assembly Hack.
      */
     public void writePushPop(CommandType commandType, String segment, int index) throws IOException {
