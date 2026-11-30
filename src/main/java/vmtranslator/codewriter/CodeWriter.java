@@ -7,11 +7,19 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 /**
  * Gera código Assembly Hack equivalente aos comandos VM recebidos.
  */
 public class CodeWriter implements Closeable {
+    private static final Map<String, String> SEGMENT_POINTERS = Map.of(
+        "local", "LCL",
+        "argument", "ARG",
+        "this", "THIS",
+        "that", "THAT"
+    );
+
     private final BufferedWriter writer;
     private String currentFileName = "";
     private int labelCounter = 0;
@@ -99,6 +107,29 @@ public class CodeWriter implements Closeable {
             emit("@" + index);
             emit("D=A");
             pushD();
+            return;
+        }
+        String pointerSymbol = SEGMENT_POINTERS.get(segment);
+        if (pointerSymbol != null) {
+            if (commandType == CommandType.C_PUSH) {
+                emit("@" + pointerSymbol);
+                emit("D=M");
+                emit("@" + index);
+                emit("A=D+A");
+                emit("D=M");
+                pushD();
+            } else {
+                emit("@" + pointerSymbol);
+                emit("D=M");
+                emit("@" + index);
+                emit("D=D+A");
+                emit("@R13");
+                emit("M=D");
+                popToD();
+                emit("@R13");
+                emit("A=M");
+                emit("M=D");
+            }
             return;
         }
         throw new UnsupportedOperationException("Segmento ainda não implementado: " + segment);
