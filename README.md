@@ -2,12 +2,11 @@
 
 Tradutor completo da linguagem intermediária da máquina virtual (VM) do **Nand2Tetris** (Projects 07 e 08) para **Assembly Hack**.
 
-## Integrantes
+## Integrante
 
-- **Nome Completo 1** — Matrícula: `PREENCHER_MATRICULA_1`
-- **Nome Completo 2** — Matrícula: `PREENCHER_MATRICULA_2`
+- **Matheus Henrique Albuquerque Torres** — Matrícula: `PREENCHER_MATRICULA`
 
-> **Atenção:** Substitua os campos acima pelos nomes completos e matrículas da dupla antes da entrega final.
+> **Atenção:** Preencha sua matrícula acima antes da entrega final.
 
 ## Linguagem e Versão
 
