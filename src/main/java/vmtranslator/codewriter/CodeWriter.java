@@ -22,6 +22,7 @@ public class CodeWriter implements Closeable {
 
     private final BufferedWriter writer;
     private String currentFileName = "";
+    private String currentFunction = "";
     private int labelCounter = 0;
 
     /**
@@ -164,6 +165,37 @@ public class CodeWriter implements Closeable {
             case "static" -> currentFileName + "." + index;
             default -> null;
         };
+    }
+
+    /**
+     * Traduz o comando label (rótulo local à função atual).
+     */
+    public void writeLabel(String label) throws IOException {
+        writeComment("label " + label);
+        emit("(" + scopedLabel(label) + ")");
+    }
+
+    /**
+     * Traduz o comando goto (salto incondicional).
+     */
+    public void writeGoto(String label) throws IOException {
+        writeComment("goto " + label);
+        emit("@" + scopedLabel(label));
+        emit("0;JMP");
+    }
+
+    /**
+     * Traduz o comando if-goto (salto condicional se o topo da pilha for diferente de zero).
+     */
+    public void writeIf(String label) throws IOException {
+        writeComment("if-goto " + label);
+        popToD();
+        emit("@" + scopedLabel(label));
+        emit("D;JNE");
+    }
+
+    private String scopedLabel(String label) {
+        return currentFunction.isEmpty() ? label : currentFunction + "$" + label;
     }
 
     protected void pushD() throws IOException {
