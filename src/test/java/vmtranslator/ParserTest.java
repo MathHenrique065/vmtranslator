@@ -13,6 +13,7 @@ public class ParserTest {
         testIgnoresCommentsAndWhitespace();
         testArithmeticCommands();
         testPushAndPopCommands();
+        testBranchingAndFunctionCommands();
         System.out.println("ParserTest: todos os testes passaram!");
     }
 
@@ -84,6 +85,42 @@ public class ParserTest {
         assertEquals(CommandType.C_PUSH, parser.commandType(), "push pointer");
         assertEquals("pointer", parser.arg1(), "pointer");
         assertEquals(1, parser.arg2(), "1");
+    }
+
+    private static void testBranchingAndFunctionCommands() {
+        Parser parser = new Parser(List.of(
+            "label LOOP_START",
+            "goto LOOP_START",
+            "if-goto END_LOOP",
+            "function Main.fibonacci 2",
+            "call Main.fibonacci 1",
+            "return"
+        ));
+
+        parser.advance();
+        assertEquals(CommandType.C_LABEL, parser.commandType(), "label");
+        assertEquals("LOOP_START", parser.arg1(), "LOOP_START");
+
+        parser.advance();
+        assertEquals(CommandType.C_GOTO, parser.commandType(), "goto");
+        assertEquals("LOOP_START", parser.arg1(), "LOOP_START");
+
+        parser.advance();
+        assertEquals(CommandType.C_IF, parser.commandType(), "if-goto");
+        assertEquals("END_LOOP", parser.arg1(), "END_LOOP");
+
+        parser.advance();
+        assertEquals(CommandType.C_FUNCTION, parser.commandType(), "function");
+        assertEquals("Main.fibonacci", parser.arg1(), "Main.fibonacci");
+        assertEquals(2, parser.arg2(), "2");
+
+        parser.advance();
+        assertEquals(CommandType.C_CALL, parser.commandType(), "call");
+        assertEquals("Main.fibonacci", parser.arg1(), "Main.fibonacci");
+        assertEquals(1, parser.arg2(), "1");
+
+        parser.advance();
+        assertEquals(CommandType.C_RETURN, parser.commandType(), "return");
     }
 
     private static void assertTrue(boolean condition, String msg) {
