@@ -24,7 +24,7 @@ Tradutor completo da linguagem intermediária da máquina virtual (VM) do **Nand
 ### Parte 2 (Project 08)
 - Controle de fluxo com escopo por função (`func$label`): `label`, `goto`, `if-goto`.
 - Sub-rotinas e pilha de chamadas: `function`, `call`, `return`.
-- Código de inicialização (*bootstrap*): `SP = 256` e `call Sys.init 0` ao traduzir diretórios.
+- Código de inicialização (*bootstrap*): `SP = 256` e `call Sys.init 0` ao traduzir diretórios que contenham `Sys.vm` / `Sys.init`.
 - Tradução de diretórios contendo múltiplos arquivos `.vm` para um único `<NomeDoDiretorio>.asm`.
 
 ## Estrutura do Projeto
