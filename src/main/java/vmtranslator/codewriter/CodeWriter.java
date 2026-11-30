@@ -7,6 +7,7 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -20,10 +21,14 @@ public class CodeWriter implements Closeable {
         "that", "THAT"
     );
 
+    private static final List<String> SAVED_FRAME_POINTERS = List.of("LCL", "ARG", "THIS", "THAT");
+    private static final List<String> RESTORE_FRAME_POINTERS = List.of("THAT", "THIS", "ARG", "LCL");
+
     private final BufferedWriter writer;
     private String currentFileName = "";
     private String currentFunction = "";
     private int labelCounter = 0;
+    private int callCounter = 0;
 
     /**
      * Abre (ou cria) o arquivo .asm de destino para escrita.
@@ -192,6 +197,117 @@ public class CodeWriter implements Closeable {
         popToD();
         emit("@" + scopedLabel(label));
         emit("D;JNE");
+    }
+
+    /**
+     * Escreve o código de inicialização (bootstrap): SP = 256 e call Sys.init 0.
+     */
+    public void writeInit() throws IOException {
+        writeComment("bootstrap");
+        emit("@256");
+        emit("D=A");
+        emit("@SP");
+        emit("M=D");
+        writeCall("Sys.init", 0);
+    }
+
+    /**
+     * Traduz a declaração de uma função (function nome nVars).
+     */
+    public void writeFunction(String functionName, int nVars) throws IOException {
+        writeComment("function " + functionName + " " + nVars);
+        currentFunction = functionName;
+        emit("(" + functionName + ")");
+        for (int i = 0; i < nVars; i++) {
+            emit("@SP");
+            emit("A=M");
+            emit("M=0");
+            emit("@SP");
+            emit("M=M+1");
+        }
+    }
+
+    /**
+     * Traduz a chamada de uma função (call nome nArgs).
+     */
+    public void writeCall(String functionName, int nArgs) throws IOException {
+        writeComment("call " + functionName + " " + nArgs);
+        String callerScope = currentFunction.isEmpty() ? "BOOTSTRAP" : currentFunction;
+        String returnLabel = callerScope + "$ret." + (callCounter++);
+
+        emit("@" + returnLabel);
+        emit("D=A");
+        pushD();
+
+        for (String pointer : SAVED_FRAME_POINTERS) {
+            emit("@" + pointer);
+            emit("D=M");
+            pushD();
+        }
+
+        // ARG = SP - 5 - nArgs
+        emit("@SP");
+        emit("D=M");
+        emit("@5");
+        emit("D=D-A");
+        if (nArgs > 0) {
+            emit("@" + nArgs);
+            emit("D=D-A");
+        }
+        emit("@ARG");
+        emit("M=D");
+
+        // LCL = SP
+        emit("@SP");
+        emit("D=M");
+        emit("@LCL");
+        emit("M=D");
+
+        emit("@" + functionName);
+        emit("0;JMP");
+        emit("(" + returnLabel + ")");
+    }
+
+    /**
+     * Traduz o retorno de função (return).
+     */
+    public void writeReturn() throws IOException {
+        writeComment("return");
+        // R13 = endFrame (LCL), R14 = retAddr (*(endFrame - 5))
+        emit("@LCL");
+        emit("D=M");
+        emit("@R13");
+        emit("M=D");
+        emit("@5");
+        emit("A=D-A");
+        emit("D=M");
+        emit("@R14");
+        emit("M=D");
+
+        // *ARG = pop()
+        popToD();
+        emit("@ARG");
+        emit("A=M");
+        emit("M=D");
+
+        // SP = ARG + 1
+        emit("@ARG");
+        emit("D=M+1");
+        emit("@SP");
+        emit("M=D");
+
+        // Restaura THAT, THIS, ARG e LCL a partir de endFrame
+        for (String pointer : RESTORE_FRAME_POINTERS) {
+            emit("@R13");
+            emit("AM=M-1");
+            emit("D=M");
+            emit("@" + pointer);
+            emit("M=D");
+        }
+
+        emit("@R14");
+        emit("A=M");
+        emit("0;JMP");
     }
 
     private String scopedLabel(String label) {
