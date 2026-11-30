@@ -66,14 +66,33 @@ public class Main {
 
         String dirName = dirPath.getFileName().toString();
         Path outputPath = dirPath.resolve(dirName + ".asm");
+        boolean needsBootstrap = hasSysInit(vmFiles);
 
         try (CodeWriter writer = new CodeWriter(outputPath)) {
-            writer.writeInit();
+            if (needsBootstrap) {
+                writer.writeInit();
+            }
             for (Path vmFile : vmFiles) {
                 translateFile(vmFile, stripVmExtension(vmFile), writer);
             }
         }
         return outputPath;
+    }
+
+    private static boolean hasSysInit(List<Path> vmFiles) throws IOException {
+        for (Path vmFile : vmFiles) {
+            if ("Sys.vm".equals(vmFile.getFileName().toString())) {
+                return true;
+            }
+            Parser parser = new Parser(vmFile);
+            while (parser.hasMoreCommands()) {
+                parser.advance();
+                if (parser.commandType() == CommandType.C_FUNCTION && "Sys.init".equals(parser.arg1())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static String stripVmExtension(Path vmFile) {

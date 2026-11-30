@@ -47,6 +47,7 @@ public class CodeWriter implements Closeable {
      */
     public void setFileName(String fileName) {
         this.currentFileName = fileName;
+        this.currentFunction = "";
     }
 
     /**
