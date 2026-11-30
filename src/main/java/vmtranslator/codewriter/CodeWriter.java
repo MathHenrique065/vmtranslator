@@ -132,7 +132,38 @@ public class CodeWriter implements Closeable {
             }
             return;
         }
-        throw new UnsupportedOperationException("Segmento ainda não implementado: " + segment);
+        String directSymbol = resolveDirectSymbol(segment, index);
+        if (directSymbol != null) {
+            if (commandType == CommandType.C_PUSH) {
+                emit("@" + directSymbol);
+                emit("D=M");
+                pushD();
+            } else {
+                popToD();
+                emit("@" + directSymbol);
+                emit("M=D");
+            }
+            return;
+        }
+        throw new IllegalArgumentException("Segmento ou operação inválida: " + segment);
+    }
+
+    private String resolveDirectSymbol(String segment, int index) {
+        return switch (segment) {
+            case "temp" -> {
+                if (index < 0 || index > 7) {
+                    throw new IllegalArgumentException("Índice inválido para temp: " + index);
+                }
+                yield String.valueOf(5 + index);
+            }
+            case "pointer" -> switch (index) {
+                case 0 -> "THIS";
+                case 1 -> "THAT";
+                default -> throw new IllegalArgumentException("Índice inválido para pointer: " + index);
+            };
+            case "static" -> currentFileName + "." + index;
+            default -> null;
+        };
     }
 
     protected void pushD() throws IOException {
