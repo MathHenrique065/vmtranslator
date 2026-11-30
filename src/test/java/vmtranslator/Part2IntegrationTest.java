@@ -14,6 +14,7 @@ import java.util.Map;
 public class Part2IntegrationTest {
     public static void runAll() throws IOException {
         testBasicLoop();
+        testBasicLoopDirectoryWithoutBootstrap();
         testFibonacciSeries();
         testSimpleFunction();
         testNestedCall();
@@ -48,6 +49,36 @@ public class Part2IntegrationTest {
 
         assertEquals(257, sim.getRam(0), "SP após BasicLoop");
         assertEquals(6, sim.getRam(256), "Soma BasicLoop (0+1+2+3)");
+    }
+
+    private static void testBasicLoopDirectoryWithoutBootstrap() throws IOException {
+        HackSimulator sim = new HackSimulator();
+        sim.setRam(0, 256);
+        sim.setRam(1, 300);
+        sim.setRam(2, 400);
+        sim.setRam(400, 4);
+
+        runVmDirectory("BasicLoopDir", Map.of(
+            "BasicLoop.vm", """
+                push constant 0
+                pop local 0
+                label LOOP
+                push argument 0
+                push local 0
+                add
+                pop local 0
+                push argument 0
+                push constant 1
+                sub
+                pop argument 0
+                push argument 0
+                if-goto LOOP
+                push local 0
+                """
+        ), sim, 800);
+
+        assertEquals(257, sim.getRam(0), "SP após diretório sem Sys.vm");
+        assertEquals(10, sim.getRam(256), "Soma BasicLoopDir (0+1+2+3+4)");
     }
 
     private static void testFibonacciSeries() throws IOException {
