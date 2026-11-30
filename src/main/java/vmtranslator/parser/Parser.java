@@ -88,6 +88,12 @@ public class Parser {
         return switch (op) {
             case "push" -> CommandType.C_PUSH;
             case "pop" -> CommandType.C_POP;
+            case "label" -> CommandType.C_LABEL;
+            case "goto" -> CommandType.C_GOTO;
+            case "if-goto" -> CommandType.C_IF;
+            case "function" -> CommandType.C_FUNCTION;
+            case "call" -> CommandType.C_CALL;
+            case "return" -> CommandType.C_RETURN;
             default -> throw new IllegalArgumentException("Comando VM desconhecido: " + currentCommand());
         };
     }
@@ -97,6 +103,9 @@ public class Parser {
      */
     public String arg1() {
         CommandType type = commandType();
+        if (type == CommandType.C_RETURN) {
+            throw new IllegalStateException("arg1 não é válido para comando C_RETURN");
+        }
         if (type == CommandType.C_ARITHMETIC) {
             return currentTokens[0];
         }
@@ -107,11 +116,14 @@ public class Parser {
     }
 
     /**
-     * Retorna o segundo argumento inteiro do comando atual (push/pop).
+     * Retorna o segundo argumento inteiro do comando atual (push, pop, function, call).
      */
     public int arg2() {
         CommandType type = commandType();
-        if (type != CommandType.C_PUSH && type != CommandType.C_POP) {
+        if (type != CommandType.C_PUSH
+            && type != CommandType.C_POP
+            && type != CommandType.C_FUNCTION
+            && type != CommandType.C_CALL) {
             throw new IllegalStateException("arg2 não é válido para comando do tipo " + type);
         }
         if (currentTokens.length < 3) {
