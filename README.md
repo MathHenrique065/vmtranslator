@@ -4,9 +4,7 @@ Tradutor completo da linguagem intermediária da máquina virtual (VM) do **Nand
 
 ## Integrante
 
-- **Matheus Henrique Albuquerque Torres** — Matrícula: `PREENCHER_MATRICULA`
-
-> **Atenção:** Preencha sua matrícula acima antes da entrega final.
+- **Matheus Henrique Albuquerque Torres** — Matrícula: `2020002089`
 
 ## Linguagem e Versão
 
