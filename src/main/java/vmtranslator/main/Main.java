@@ -23,7 +23,8 @@ public class Main {
 
         Path inputPath = Path.of(args[0]).toAbsolutePath().normalize();
         try {
-            translate(inputPath);
+            Path outputPath = translate(inputPath);
+            System.out.println("Arquivo gerado: " + outputPath);
         } catch (IOException | RuntimeException e) {
             System.err.println("Erro na tradução: " + e.getMessage());
             System.exit(1);
